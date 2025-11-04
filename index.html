@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualisasi Pinjaman Daerah Indonesia</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #dbeafe, #fae8ff);
+      color: #1e293b;
+    }
+    header {
+      background: linear-gradient(90deg, #2563eb, #9333ea);
+      color: white;
+      text-align: center;
+      padding: 25px 15px;
+      font-size: 26px;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    }
+    .container {
+      max-width: 1100px;
+      margin: 30px auto;
+      background: #ffffffdd;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      backdrop-filter: blur(10px);
+    }
+    h2 {
+      text-align: center;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+    p.insight {
+      font-size: 14px;
+      text-align: center;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+    .controls {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+    select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #94a3b8;
+      background-color: #f1f5f9;
+      margin: 0 8px;
+    }
+    .chart-box {
+      background: white;
+      padding: 20px;
+      margin: 25px 0;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+    .chart-box:hover { transform: scale(1.01); }
+    canvas {
+      width: 100% !important;
+      height: 380px !important;
+    }
+    footer {
+      text-align: center;
+      padding: 15px;
+      color: #475569;
+      font-size: 13px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>Visualisasi Data Pinjaman Daerah Indonesia 🇮🇩</header>
+
+  <div class="container">
+    <div class="controls">
+      <label>🗓️ Pilih Tahun:</label>
+      <select id="yearFilter" onchange="updateCharts()">
+        <option value="all">Semua</option>
+        <option value="2023">2023</option>
+        <option value="2022">2022</option>
+        <option value="2021">2021</option>
+      </select>
+      <label>🏦 Jenis Pinjaman:</label>
+      <select id="typeFilter" onchange="updateCharts()">
+        <option value="all">Semua Jenis</option>
+        <option value="Jangka Pendek">Jangka Pendek</option>
+        <option value="Jangka Panjang">Jangka Panjang</option>
+      </select>
+    </div>
+
+    <div class="chart-box">
+      <h2>1️⃣ Proporsi Pinjaman Jangka Pendek vs Panjang</h2>
+      <canvas id="pieChart"></canvas>
+      <p class="insight">
+        Visualisasi ini menunjukkan perbandingan antara pinjaman jangka pendek dan jangka panjang.
+        Pinjaman jangka panjang umumnya digunakan untuk proyek infrastruktur, sedangkan pinjaman jangka pendek untuk kebutuhan kas daerah.
+      </p>
+    </div>
+
+    <div class="chart-box">
+      <h2>2️⃣ Tren Total Pinjaman per Tahun</h2>
+      <canvas id="lineChart"></canvas>
+      <p class="insight">
+        Grafik ini menampilkan perubahan total pinjaman daerah dari tahun ke tahun. 
+        Terlihat peningkatan signifikan di tahun 2023 sebagai indikasi meningkatnya aktivitas pembangunan daerah.
+      </p>
+    </div>
+
+    <div class="chart-box">
+      <h2>3️⃣ Total Pinjaman per Pemerintah Daerah</h2>
+      <canvas id="barChart"></canvas>
+      <p class="insight">
+        Diagram batang ini memperlihatkan perbandingan total pinjaman antar pemerintah daerah. 
+        Daerah dengan proyek besar seperti pembangunan RSUD dan infrastruktur cenderung memiliki nilai pinjaman lebih tinggi.
+      </p>
+    </div>
+  </div>
+
+  <footer>© 2025 Visualisasi Data Pinjaman Daerah | Dibuat untuk tugas akademik</footer>
+
+  <script>
+    // === DATA CONTOH PINJAMAN DAERAH ===
+    const dataPinjaman = [
+  { daerah: "KABUPATEN POSO", tahun: 2023, jenis: "Jangka Panjang", nominal: 80000000000 },
+  { daerah: "KABUPATEN PENUKAL ABAB LEMATANG ILIR", tahun: 2022, jenis: "Jangka Panjang", nominal: 335000000000 },
+  { daerah: "KABUPATEN PESAWARAN", tahun: 2022, jenis: "Jangka Panjang", nominal: 150000000000 },
+  { daerah: "PROVINSI KEPULAUAN RIAU", tahun: 2025, jenis: "Jangka Panjang", nominal: 180000000000 },
+  { daerah: "PROVINSI LAMPUNG", tahun: 2022, jenis: "Jangka Panjang", nominal: 569000000000 },
+  { daerah: "KABUPATEN BANGKALAN", tahun: 2022, jenis: "Jangka Panjang", nominal: 150405000000 },
+  { daerah: "KABUPATEN MANOKWARI SELATAN", tahun: 2023, jenis: "Jangka Panjang", nominal: 335991000000 },
+  { daerah: "PROV DKI JAKARTA", tahun: 2024, jenis: "Jangka Panjang", nominal: 1000000000000 },
+  { daerah: "KABUPATEN KEPAHIANG", tahun: 2022, jenis: "Jangka Pendek", nominal: 75000000000 },
+  { daerah: "KABUPATEN MANGGARAI", tahun: 2025, jenis: "Jangka Panjang", nominal: 250000000000 },
+  { daerah: "KABUPATEN PASER", tahun: 2022, jenis: "Jangka Panjang", nominal: 600000000000 },
+  { daerah: "KABUPATEN KONAWE UTARA", tahun: 2022, jenis: "Jangka Panjang", nominal: 300000000000 },
+  { daerah: "KABUPATEN MUSI RAWAS", tahun: 2023, jenis: "Jangka Panjang", nominal: 300000000000 },
+  { daerah: "KABUPATEN BATANGHARI", tahun: 2022, jenis: "Jangka Pendek", nominal: 300000000000 },
+  { daerah: "KOTA DUMAI", tahun: 2022, jenis: "Jangka Panjang", nominal: 107534013538 },
+  { daerah: "KABUPATEN OGAN KOMERING ULU SELATAN", tahun: 2022, jenis: "Jangka Panjang", nominal: 74849750740 },
+  { daerah: "KABUPATEN PURWOREJO", tahun: 2022, jenis: "Jangka Pendek", nominal: 50000000000 },
+  { daerah: "KABUPATEN GROBOGAN", tahun: 2025, jenis: "Jangka Panjang", nominal: 115000000000 },
+  { daerah: "KABUPATEN BLORA", tahun: 2022, jenis: "Jangka Panjang", nominal: 150000000000 },
+  { daerah: "KABUPATEN REMBANG", tahun: 2022, jenis: "Jangka Panjang", nominal: 200000000000 },
+  { daerah: "KABUPATEN LAMONGAN", tahun: 2022, jenis: "Jangka Panjang", nominal: 200000000000 },
+  { daerah: "KABUPATEN NGADA", tahun: 2022, jenis: "Jangka Panjang", nominal: 125000000000 },
+  { daerah: "KABUPATEN MANGGARAI TIMUR", tahun: 2022, jenis: "Jangka Panjang", nominal: 150000000000 },
+  { daerah: "KABUPATEN CIANJUR", tahun: 2023, jenis: "Jangka Panjang", nominal: 205279644000 },
+  { daerah: "KABUPATEN ENDE", tahun: 2022, jenis: "Jangka Panjang", nominal: 150000000000 },
+  { daerah: "KABUPATEN KEPULAUAN MERANTI", tahun: 2022, jenis: "Jangka Pendek", nominal: 200000000000 },
+  { daerah: "KABUPATEN NIAS UTARA", tahun: 2022, jenis: "Jangka Panjang", nominal: 90000000000 },
+  { daerah: "KABUPATEN SRAGEN", tahun: 2022, jenis: "Jangka Panjang", nominal: 160000000000 },
+  { daerah: "KABUPATEN KUPANG", tahun: 2025, jenis: "Jangka Panjang", nominal: 25000000000 },
+  { daerah: "KABUPATEN MAMASA", tahun: 2025, jenis: "Jangka Pendek", nominal: 22000000000 },
+  { daerah: "KABUPATEN BULUKUMBA", tahun: 2023, jenis: "Jangka Panjang", nominal: 55000000000 },
+  { daerah: "KOTA MANADO", tahun: 2023, jenis: "Jangka Panjang", nominal: 80000000000 },
+  { daerah: "KABUPATEN SIAU TAGULANDANG BIARO", tahun: 2023, jenis: "Jangka Panjang", nominal: 50000000000 },
+  { daerah: "KABUPATEN OGAN ILIR", tahun: 2023, jenis: "Jangka Pendek", nominal: 35000000000 },
+  { daerah: "KABUPATEN PANGANDARAN", tahun: 2024, jenis: "Jangka Panjang", nominal: 350000000000 },
+  { daerah: "PROVINSI SUMATERA UTARA", tahun: 2023, jenis: "Jangka Panjang", nominal: 961862814684 },
+  { daerah: "PROV DKI JAKARTA", tahun: 2024, jenis: "Jangka Panjang", nominal: 15569000000000 }
+];
+
+
+    let pieChart, lineChart, barChart;
+
+    function filterData() {
+      const year = document.getElementById("yearFilter").value;
+      const type = document.getElementById("typeFilter").value;
+      return dataPinjaman.filter(d =>
+        (year === "all" || d.tahun == year) &&
+        (type === "all" || d.jenis === type)
+      );
+    }
+
+    function updateCharts() {
+      const filtered = filterData();
+
+      // Pie chart
+      const totalPendek = filtered.filter(d => d.jenis === "Jangka Pendek").reduce((a,b)=>a+b.nominal,0);
+      const totalPanjang = filtered.filter(d => d.jenis === "Jangka Panjang").reduce((a,b)=>a+b.nominal,0);
+      pieChart.data.datasets[0].data = [totalPendek, totalPanjang];
+      pieChart.update();
+
+      // Line chart
+      const tahunSet = [...new Set(filtered.map(d=>d.tahun))].sort();
+      const totalPerTahun = tahunSet.map(t => filtered.filter(d=>d.tahun===t).reduce((a,b)=>a+b.nominal,0));
+      lineChart.data.labels = tahunSet;
+      lineChart.data.datasets[0].data = totalPerTahun;
+      lineChart.update();
+
+      // Bar chart
+      const daerahSet = [...new Set(filtered.map(d=>d.daerah))];
+      const totalPerDaerah = daerahSet.map(nm => filtered.filter(d=>d.daerah===nm).reduce((a,b)=>a+b.nominal,0));
+      barChart.data.labels = daerahSet;
+      barChart.data.datasets[0].data = totalPerDaerah;
+      barChart.update();
+    }
+
+    window.onload = function() {
+      // PIE
+      pieChart = new Chart(document.getElementById("pieChart"), {
+        type: "pie",
+        data: {
+          labels: ["Jangka Pendek", "Jangka Panjang"],
+          datasets: [{
+            data: [2, 3],
+            backgroundColor: ["#60a5fa", "#c084fc"],
+            hoverOffset: 15
+          }]
+        },
+        options: { plugins: { legend: { position: "bottom" } } }
+      });
+
+      // LINE
+      lineChart = new Chart(document.getElementById("lineChart"), {
+        type: "line",
+        data: {
+          labels: ["2021","2022","2023"],
+          datasets: [{
+            label: "Total Pinjaman (Rp)",
+            data: [50000000000, 110000000000, 195000000000],
+            borderColor: "#6366f1",
+            fill: true,
+            backgroundColor: "rgba(99,102,241,0.1)",
+            tension: 0.4,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          scales: { y: { ticks: { callback: v => 'Rp ' + v.toLocaleString() } } }
+        }
+      });
+
+      // BAR
+      barChart = new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: {
+          labels: ["Pesawaran", "PALI", "Bogor", "Bekasi", "Palembang", "Karawang", "Bandung"],
+          datasets: [{
+            label: "Total Pinjaman (Rp)",
+            data: [120000000000,95000000000,85000000000,30000000000,40000000000,78000000000,20000000000],
+            backgroundColor: ["#f472b6","#a5b4fc","#93c5fd","#fcd34d","#4ade80","#fca5a5","#c4b5fd"],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          scales: {
+            y: { ticks: { callback: v => 'Rp ' + v.toLocaleString() } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      updateCharts();
+    };
+  </script>
+</body>
+</html>
